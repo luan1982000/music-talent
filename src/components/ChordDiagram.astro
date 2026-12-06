@@ -1,0 +1,293 @@
+---
+import type { ChordData } from '../data/chords';
+import { getChordFrequencies } from '../data/chords';
+
+interface Props {
+  chord: ChordData;
+  compact?: boolean;
+}
+
+const { chord, compact = false } = Astro.props;
+const freqs = getChordFrequencies(chord.frets);
+
+// SVG fretboard coordinate geometry
+const startX = 28;
+const startY = 34;
+const stringGap = 22;
+const fretGap = 24;
+const numFrets = 4;
+const baseFret = chord.baseFret ?? 1;
+
+const stringX = (sIdx: number) => startX + sIdx * stringGap;
+const fretCenterY = (relFret: number) => startY + (relFret - 0.5) * fretGap;
+const guitarStringToIdx = (guitarString: number) => 6 - guitarString;
+
+const fretLines = [1, 2, 3, 4].map((f) => startY + f * fretGap);
+const stringSpecs = [0, 1, 2, 3, 4, 5].map((sIdx) => ({
+  x: stringX(sIdx),
+  strokeWidth: (2.1 - sIdx * 0.22).toFixed(2),
+  label: ['E', 'A', 'D', 'G', 'B', 'e'][sIdx],
+  fret: chord.frets[sIdx],
+}));
+
+const barreRect = chord.barre
+  ? (() => {
+      const leftIdx = guitarStringToIdx(chord.barre.toString);
+      const rightIdx = guitarStringToIdx(chord.barre.fromString);
+      const relFret = chord.barre.fret - baseFret + 1;
+      const x1 = stringX(Math.min(leftIdx, rightIdx));
+      const x2 = stringX(Math.max(leftIdx, rightIdx));
+      const y = fretCenterY(relFret);
+      return {
+        x: x1 - 8,
+        y: y - 8,
+        width: x2 - x1 + 16,
+        textX: (x1 + x2) / 2,
+        textY: y + 4,
+      };
+    })()
+  : null;
+
+const fingerDots = chord.frets
+  .map((fret, sIdx) => {
+    if (fret <= 0) return null;
+    const guitarStr = 6 - sIdx;
+    if (
+      chord.barre &&
+      fret === chord.barre.fret &&
+      guitarStr >= chord.barre.fromString &&
+      guitarStr <= chord.barre.toString
+    ) {
+      return null;
+    }
+    const relFret = fret - baseFret + 1;
+    return {
+      cx: stringX(sIdx),
+      cy: fretCenterY(relFret),
+      finger: chord.fingers[sIdx],
+    };
+  })
+  .filter((d): d is { cx: number; cy: number; finger: number } => d !== null);
+---
+
+<article class:list={['chord-card', { compact }]} data-chord-category={chord.category} data-chord-level={chord.level}>
+  <div class="chord-card-top">
+    <div>
+      <div class="chord-symbol-row">
+        <span class="chord-symbol">{chord.symbol}</span>
+        <span class="chord-bass">Bass dây {chord.bassString}</span>
+      </div>
+      <div class="chord-name">{chord.name}</div>
+    </div>
+    <button
+      type="button"
+      class="chord-play-btn"
+      data-strum-freqs={JSON.stringify(freqs)}
+      title={`Nghe thử hợp âm ${chord.symbol}`}
+      aria-label={`Nghe thử hợp âm ${chord.symbol}`}
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M8 5v14l11-7z" />
+      </svg>
+      <span>Nghe</span>
+    </button>
+  </div>
+
+  <div class="chord-svg-wrap">
+    <svg viewBox="0 0 166 150" class="chord-svg" role="img" aria-label={`Biểu đồ bấm hợp âm ${chord.symbol}`}>
+      {baseFret > 1 && (
+        <text x="10" y={startY + fretGap * 0.65} font-size="11" font-weight="700" fill="#857668" font-family="var(--font-mono)">
+          {baseFret}fr
+        </text>
+      )}
+
+      <line
+        x1={startX - 1}
+        y1={startY}
+        x2={startX + stringGap * 5 + 1}
+        y2={startY}
+        stroke="#1E1712"
+        stroke-width={baseFret === 1 ? '4.5' : '1.8'}
+        stroke-linecap="round"
+      />
+
+      {fretLines.map((y) => (
+        <line x1={startX} y1={y} x2={startX + stringGap * 5} y2={y} stroke="#CFC1B0" stroke-width="1.4" />
+      ))}
+
+      {stringSpecs.map((s) => (
+        <line x1={s.x} y1={startY} x2={s.x} y2={startY + numFrets * fretGap} stroke="#8F7F70" stroke-width={s.strokeWidth} />
+      ))}
+
+      {stringSpecs.map((s) =>
+        s.fret === -1 ? (
+          <text
+            x={s.x}
+            y={startY - 12}
+            text-anchor="middle"
+            font-size="12"
+            font-weight="700"
+            fill="#B34A2D"
+            font-family="var(--font-mono)"
+          >
+            ×
+          </text>
+        ) : s.fret === 0 ? (
+          <circle cx={s.x} cy={startY - 16} r="4.2" fill="none" stroke="#257250" stroke-width="1.8" />
+        ) : null
+      )}
+
+      {barreRect && (
+        <g>
+          <rect x={barreRect.x} y={barreRect.y} width={barreRect.width} height="16" rx="8" fill="#C26227" />
+          <text
+            x={barreRect.textX}
+            y={barreRect.textY}
+            text-anchor="middle"
+            font-size="10"
+            font-weight="700"
+            fill="#FFFFFF"
+            font-family="var(--font-sans)"
+          >
+            1
+          </text>
+        </g>
+      )}
+
+      {fingerDots.map((dot) => (
+        <g>
+          <circle cx={dot.cx} cy={dot.cy} r="8.5" fill="#1E1712" />
+          {dot.finger > 0 && (
+            <text
+              x={dot.cx}
+              y={dot.cy + 3.6}
+              text-anchor="middle"
+              font-size="10"
+              font-weight="700"
+              fill="#FFFFFF"
+              font-family="var(--font-sans)"
+            >
+              {dot.finger}
+            </text>
+          )}
+        </g>
+      ))}
+
+      {stringSpecs.map((s) => (
+        <text
+          x={s.x}
+          y={startY + numFrets * fretGap + 15}
+          text-anchor="middle"
+          font-size="9.5"
+          font-weight="600"
+          fill="#857668"
+          font-family="var(--font-mono)"
+        >
+          {s.label}
+        </text>
+      ))}
+    </svg>
+  </div>
+
+  {!compact && <p class="chord-tip">{chord.tip}</p>}
+</article>
+
+<style>
+  .chord-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .chord-card:hover {
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow-md);
+  }
+
+  .chord-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .chord-symbol-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .chord-symbol {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .chord-bass {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ink-subtle);
+    background: var(--bg-soft);
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+  }
+
+  .chord-name {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    margin-top: 3px;
+  }
+
+  .chord-play-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+    font-size: 0.78rem;
+    font-weight: 600;
+    transition: background 0.15s ease, transform 0.15s ease, color 0.15s ease;
+  }
+
+  .chord-play-btn:hover,
+  .chord-play-btn.is-playing {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent);
+    transform: scale(1.03);
+  }
+
+  .chord-svg-wrap {
+    background: #FCF9F4;
+    border: 1px solid #EFE6D8;
+    border-radius: 10px;
+    padding: 8px 4px 4px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .chord-svg {
+    width: 100%;
+    max-width: 175px;
+    height: auto;
+  }
+
+  .chord-tip {
+    font-size: 0.83rem;
+    color: var(--ink-muted);
+    line-height: 1.55;
+    border-top: 1px dashed var(--border);
+    padding-top: 10px;
+  }
+</style>

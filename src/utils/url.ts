@@ -1,0 +1,10 @@
+/**
+ * Prefix an internal path with Astro's configured `BASE_URL`
+ * so all links and static assets work both locally and on GitHub Pages (/music-talent/).
+ */
+export function withBase(path: string): string {
+  const base = import.meta.env.BASE_URL || '/';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  const cleanPath = path.startsWith('/') ? path.slice(1) : path;
+  return `${normalizedBase}${cleanPath}`;
+}

@@ -1,0 +1,688 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ChordDiagram from '../../components/ChordDiagram.astro';
+import { LESSONS, PHASES, getAdjacentLessons } from '../../data/curriculum';
+import { CHORD_MAP } from '../../data/chords';
+import { withBase } from '../../utils/url';
+import type { Lesson } from '../../data/curriculum';
+
+export function getStaticPaths() {
+  return LESSONS.map((lesson) => ({
+    params: { slug: lesson.slug },
+    props: { lesson },
+  }));
+}
+
+interface Props {
+  lesson: Lesson;
+}
+
+const { lesson } = Astro.props;
+const phase = PHASES.find((p) => p.id === lesson.phaseId)!;
+const { prev, next } = getAdjacentLessons(lesson.slug);
+const lessonChords = lesson.chordIds.map((id) => CHORD_MAP[id]).filter(Boolean);
+---
+
+<Layout title={`Bài ${lesson.number}: ${lesson.shortTitle}`} description={lesson.subtitle} activeNav="roadmap">
+  <div class="lesson-top-bar">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href={withBase('roadmap/')}>Lộ trình</a>
+        <span>/</span>
+        <a href={withBase(`roadmap/#phase-${phase.id}`)}>{phase.code}: {phase.title}</a>
+        <span>/</span>
+        <span class="crumb-current">Bài {lesson.number}</span>
+      </nav>
+
+      <div class="lesson-hero-flex">
+        <div>
+          <div class="lesson-badges">
+            <span class="badge badge-accent">Bài {lesson.number} / 12</span>
+            <span class="badge">{lesson.estimatedWeek}</span>
+            <span class="badge">{lesson.dailyMinutes} phút/ngày</span>
+            <span class="badge">{lesson.difficulty}</span>
+          </div>
+          <h1 class="lesson-h1">{lesson.title}</h1>
+          <p class="lesson-lead">{lesson.subtitle}</p>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-secondary complete-lesson-btn"
+          id="lesson-complete-btn"
+          data-lesson-slug={lesson.slug}
+        >
+          <span class="clb-icon" aria-hidden="true">○</span>
+          <span class="clb-text">Đánh dấu đã hoàn thành</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container lesson-layout">
+    <!-- MAIN CONTENT -->
+    <article class="lesson-article">
+      <!-- Objectives -->
+      <section class="objectives-card card">
+        <h2 class="block-title">Mục tiêu bài học</h2>
+        <ul class="objectives-list">
+          {lesson.objectives.map((obj) => (
+            <li>{obj}</li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- Chords used in this lesson -->
+      {lessonChords.length > 0 && (
+        <section class="content-block">
+          <div class="block-head">
+            <h2 class="block-title">Hợp âm trọng tâm trong bài</h2>
+            <span class="block-hint">Bấm "Nghe" để nghe âm thanh chuẩn</span>
+          </div>
+          <div class="lesson-chords-grid">
+            {lessonChords.map((chord) => (
+              <ChordDiagram chord={chord} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- Core teaching sections -->
+      {lesson.sections.map((sec) => (
+        <section class="content-block teaching-section">
+          <h2 class="block-title">{sec.heading}</h2>
+          {sec.paragraphs.map((p) => (
+            <p class="prose-p">{p}</p>
+          ))}
+          {sec.bullets && (
+            <ul class="prose-ul">
+              {sec.bullets.map((b) => (
+                <li>{b}</li>
+              ))}
+            </ul>
+          )}
+          {sec.codeBlock && (
+            <div class="tab-block">
+              <div class="tab-block-header">
+                <span>{sec.codeBlock.label}</span>
+              </div>
+              <pre><code>{sec.codeBlock.content}</code></pre>
+            </div>
+          )}
+          {sec.callout && (
+            <aside class:list={['callout', `callout-${sec.callout.type}`]}>
+              <div class="callout-title">{sec.callout.title}</div>
+              <p>{sec.callout.body}</p>
+            </aside>
+          )}
+        </section>
+      ))}
+
+      <!-- Interactive 20-min Practice Drills -->
+      <section class="content-block drills-card card">
+        <div class="block-head">
+          <div>
+            <span class="eyebrow">Thực hành hôm nay</span>
+            <h2 class="block-title">Bài tập {lesson.dailyMinutes} phút (Đánh dấu khi tập xong)</h2>
+          </div>
+          <a href={withBase('tools/')} class="btn btn-secondary btn-sm">Mở Metronome & Đếm 1p →</a>
+        </div>
+
+        <div class="drills-list">
+          {lesson.drills.map((drill) => (
+            <label class="drill-item" data-drill-item={drill.id}>
+              <input type="checkbox" class="drill-checkbox" data-drill-id={drill.id} />
+              <div class="drill-content">
+                <div class="drill-top">
+                  <strong>{drill.title}</strong>
+                  <span class="drill-time">{drill.duration}</span>
+                </div>
+                <p>{drill.description}</p>
+              </div>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <!-- Common Mistakes -->
+      <section class="content-block">
+        <h2 class="block-title">Lỗi người mới hay gặp & cách sửa nhanh</h2>
+        <div class="mistakes-grid">
+          {lesson.commonMistakes.map((m) => (
+            <div class="mistake-card card">
+              <div class="mistake-bad">
+                <span class="m-tag bad">Lỗi thường gặp</span>
+                <p>{m.mistake}</p>
+              </div>
+              <div class="mistake-fix">
+                <span class="m-tag fix">Cách khắc phục</span>
+                <p>{m.fix}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- Pass Criteria -->
+      <section class="pass-card">
+        <span class="eyebrow" style="color: #9EE0BC">Tiêu chí vượt qua bài {lesson.number}</span>
+        <h3>Khi nào bạn nên chuyển sang bài tiếp theo?</h3>
+        <ul>
+          {lesson.passCriteria.map((c) => (
+            <li>{c}</li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- Prev / Next Navigation -->
+      <nav class="lesson-pager" aria-label="Điều hướng bài học">
+        {prev ? (
+          <a href={withBase(`lessons/${prev.slug}/`)} class="pager-card card">
+            <span class="pager-dir">← Bài trước</span>
+            <strong>Bài {prev.number}: {prev.shortTitle}</strong>
+          </a>
+        ) : (
+          <div />
+        )}
+        {next ? (
+          <a href={withBase(`lessons/${next.slug}/`)} class="pager-card pager-next card">
+            <span class="pager-dir">Bài tiếp theo →</span>
+            <strong>Bài {next.number}: {next.shortTitle}</strong>
+          </a>
+        ) : (
+          <a href={withBase('songs/')} class="pager-card pager-next card">
+            <span class="pager-dir">Hoàn thành khóa Beginner →</span>
+            <strong>Khám phá kho bài hát thực hành</strong>
+          </a>
+        )}
+      </nav>
+    </article>
+
+    <!-- SIDEBAR -->
+    <aside class="lesson-sidebar">
+      <div class="sidebar-card card">
+        <div class="sidebar-head">
+          <span>Mục lục 12 bài học</span>
+          <span class="sidebar-progress" data-global-progress-text>0/12 bài</span>
+        </div>
+        <ol class="sidebar-list">
+          {LESSONS.map((l) => (
+            <li>
+              <a
+                href={withBase(`lessons/${l.slug}/`)}
+                class:list={['sidebar-link', { current: l.slug === lesson.slug }]}
+                data-sidebar-slug={l.slug}
+              >
+                <span class="sl-num">{l.number}</span>
+                <span class="sl-title">{l.shortTitle}</span>
+                <span class="sl-check" aria-hidden="true">✓</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </aside>
+  </div>
+</Layout>
+
+<script is:inline define:vars={{ currentSlug: lesson.slug }}>
+  const completeBtn = document.getElementById('lesson-complete-btn');
+
+  function syncLessonPage() {
+    const completed = new Set(window.MusicTalentStore.getCompletedLessons());
+    const isDone = completed.has(currentSlug);
+
+    if (completeBtn) {
+      completeBtn.classList.toggle('is-done', isDone);
+      const icon = completeBtn.querySelector('.clb-icon');
+      const text = completeBtn.querySelector('.clb-text');
+      if (icon) icon.textContent = isDone ? '✓' : '○';
+      if (text) text.textContent = isDone ? 'Đã hoàn thành bài học' : 'Đánh dấu đã hoàn thành';
+    }
+
+    document.querySelectorAll('[data-sidebar-slug]').forEach((el) => {
+      const slug = el.getAttribute('data-sidebar-slug');
+      el.classList.toggle('done', completed.has(slug));
+    });
+
+    const completedDrills = new Set(window.MusicTalentStore.getCompletedDrills());
+    document.querySelectorAll('[data-drill-id]').forEach((input) => {
+      const id = input.getAttribute('data-drill-id');
+      input.checked = completedDrills.has(id);
+      input.closest('.drill-item')?.classList.toggle('checked', input.checked);
+    });
+  }
+
+  if (completeBtn) {
+    completeBtn.addEventListener('click', () => {
+      window.MusicTalentStore.toggleLesson(currentSlug);
+      syncLessonPage();
+    });
+  }
+
+  document.querySelectorAll('[data-drill-id]').forEach((input) => {
+    input.addEventListener('change', () => {
+      const id = input.getAttribute('data-drill-id');
+      window.MusicTalentStore.toggleDrill(id);
+      input.closest('.drill-item')?.classList.toggle('checked', input.checked);
+    });
+  });
+
+  syncLessonPage();
+</script>
+
+<style>
+  .lesson-top-bar {
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border);
+    padding: 30px 0 34px;
+  }
+
+  .breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: var(--ink-subtle);
+    margin-bottom: 18px;
+  }
+
+  .breadcrumb a:hover {
+    color: var(--accent);
+  }
+
+  .crumb-current {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .lesson-hero-flex {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .lesson-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .lesson-h1 {
+    font-size: clamp(1.8rem, 3.2vw, 2.55rem);
+    max-width: 28ch;
+  }
+
+  .lesson-lead {
+    margin-top: 10px;
+    color: var(--ink-muted);
+    max-width: 62ch;
+    font-size: 1.02rem;
+  }
+
+  .complete-lesson-btn.is-done {
+    background: var(--sage);
+    border-color: var(--sage);
+    color: #FFFFFF;
+  }
+
+  .lesson-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 36px;
+    padding-top: 38px;
+    align-items: start;
+  }
+
+  .lesson-article {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+
+  .objectives-card {
+    padding: 24px 26px;
+    background: #FFFDF9;
+  }
+
+  .objectives-list {
+    margin: 14px 0 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 8px;
+    color: var(--ink-muted);
+  }
+
+  .block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .block-title {
+    font-size: 1.48rem;
+  }
+
+  .block-hint {
+    font-size: 0.82rem;
+    color: var(--ink-subtle);
+  }
+
+  .lesson-chords-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 16px;
+  }
+
+  .teaching-section .block-title {
+    margin-bottom: 12px;
+  }
+
+  .prose-p {
+    color: var(--ink-muted);
+    margin-bottom: 12px;
+    font-size: 0.98rem;
+  }
+
+  .prose-ul {
+    margin: 8px 0 14px;
+    padding-left: 20px;
+    display: grid;
+    gap: 8px;
+    color: var(--ink-muted);
+  }
+
+  .callout {
+    margin-top: 16px;
+    padding: 16px 20px;
+    border-radius: var(--radius-md);
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 0.92rem;
+  }
+
+  .callout-warning {
+    border-left-color: #B93E22;
+    background: #FDF0EC;
+  }
+
+  .callout-theory {
+    border-left-color: #5B4690;
+    background: #F3F0FA;
+  }
+
+  .callout-title {
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: var(--ink);
+  }
+
+  .callout p {
+    color: var(--ink-muted);
+  }
+
+  /* Drills */
+  .drills-card {
+    padding: 26px;
+  }
+
+  .drills-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .drill-item {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 14px;
+    align-items: start;
+    padding: 15px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .drill-item:hover {
+    border-color: var(--accent-border);
+  }
+
+  .drill-item.checked {
+    background: var(--sage-soft);
+    border-color: var(--sage-border);
+  }
+
+  .drill-checkbox {
+    width: 19px;
+    height: 19px;
+    margin-top: 2px;
+    accent-color: var(--sage);
+    cursor: pointer;
+  }
+
+  .drill-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .drill-time {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--accent-hover);
+    background: var(--bg-card);
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .drill-content p {
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+  }
+
+  /* Mistakes */
+  .mistakes-grid {
+    display: grid;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .mistake-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+
+  .mistake-bad,
+  .mistake-fix {
+    padding: 18px 20px;
+    font-size: 0.9rem;
+  }
+
+  .mistake-bad {
+    background: #FFF9F7;
+    border-right: 1px solid var(--border);
+  }
+
+  .mistake-fix {
+    background: #F7FCF9;
+  }
+
+  .m-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+
+  .m-tag.bad {
+    color: #B34022;
+  }
+
+  .m-tag.fix {
+    color: var(--sage);
+  }
+
+  /* Pass Criteria */
+  .pass-card {
+    background: var(--bg-dark);
+    color: var(--ink-on-dark);
+    border-radius: var(--radius-lg);
+    padding: 28px 30px;
+  }
+
+  .pass-card h3 {
+    color: #FFFFFF;
+    font-size: 1.4rem;
+    margin: 8px 0 14px;
+  }
+
+  .pass-card ul {
+    margin: 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 8px;
+    color: rgba(247, 241, 232, 0.85);
+  }
+
+  /* Pager */
+  .lesson-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .pager-card {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .pager-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .pager-next {
+    text-align: right;
+  }
+
+  .pager-dir {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  /* Sidebar */
+  .lesson-sidebar {
+    position: sticky;
+    top: 90px;
+  }
+
+  .sidebar-card {
+    padding: 18px;
+  }
+
+  .sidebar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+
+  .sidebar-progress {
+    color: var(--sage);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .sidebar-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 4px;
+  }
+
+  .sidebar-link {
+    display: grid;
+    grid-template-columns: 24px 1fr 16px;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+
+  .sidebar-link:hover {
+    background: var(--bg-soft);
+    color: var(--ink);
+  }
+
+  .sidebar-link.current {
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+    font-weight: 600;
+  }
+
+  .sl-num {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--ink-subtle);
+  }
+
+  .sl-check {
+    font-size: 0.78rem;
+    color: transparent;
+    font-weight: 700;
+  }
+
+  .sidebar-link.done .sl-check {
+    color: var(--sage);
+  }
+
+  @media (max-width: 960px) {
+    .lesson-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .lesson-sidebar {
+      position: static;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .mistake-card,
+    .lesson-pager {
+      grid-template-columns: 1fr;
+    }
+
+    .mistake-bad {
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+  }
+</style>

@@ -1,0 +1,943 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const tunerStrings = [
+  { num: 6, note: 'E2', label: 'Mi trầm', freq: 82.41, hint: 'Em' },
+  { num: 5, note: 'A2', label: 'La', freq: 110.0, hint: 'Anh' },
+  { num: 4, note: 'D3', label: 'Rê', freq: 146.83, hint: 'Đừng' },
+  { num: 3, note: 'G3', label: 'Sol', freq: 196.0, hint: 'Giận' },
+  { num: 2, note: 'B3', label: 'Si', freq: 246.94, hint: 'Bạn' },
+  { num: 1, note: 'E4', label: 'Mi cao', freq: 329.63, hint: 'Em' },
+];
+
+const omcPairs = [
+  'Em ↔ Am',
+  'Am ↔ E',
+  'A ↔ D',
+  'D ↔ E',
+  'G ↔ D',
+  'G ↔ C',
+  'Am ↔ C',
+  'Am ↔ Dm',
+  'C ↔ F (Mini)',
+  'C ↔ F (Chặn)',
+  'G ↔ Bm',
+];
+---
+
+<Layout
+  title="Công cụ tập Guitar: Metronome, Lên dây & Đếm 1 phút"
+  description="Bộ 3 công cụ luyện tập Guitar chạy trực tiếp trên trình duyệt: Máy đếm nhịp Metronome, Âm chuẩn lên dây 6 dây E-A-D-G-B-E và đồng hồ One-Minute Changes."
+  activeNav="tools"
+>
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">Phòng tập tích hợp</span>
+      <h1 class="page-title">Bộ công cụ luyện Guitar mỗi ngày</h1>
+      <p class="page-desc">
+        Tất cả hoạt động ngay trên trình duyệt bằng Web Audio API — không cần cài ứng dụng ngoài.
+        Hãy luôn lên dây trước, luyện One-Minute Changes 5 phút rồi tập quạt cùng Metronome!
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container tools-stack">
+      <!-- 1. METRONOME -->
+      <div class="tool-card card" id="metronome-tool">
+        <div class="tool-head">
+          <div>
+            <span class="eyebrow">Công cụ 01</span>
+            <h2>Máy đếm nhịp (Metronome)</h2>
+          </div>
+          <div class="sig-group" role="group" aria-label="Chọn nhịp">
+            <button type="button" class="sig-btn active" data-beats="4">4/4</button>
+            <button type="button" class="sig-btn" data-beats="3">3/4</button>
+            <button type="button" class="sig-btn" data-beats="6">6/8</button>
+          </div>
+        </div>
+
+        <div class="metro-body">
+          <div class="bpm-display-wrap">
+            <div class="bpm-number" id="bpm-val">75</div>
+            <div class="bpm-meta">
+              <span>BPM</span>
+              <span id="bpm-tempo-name">Andante · Vừa chậm</span>
+            </div>
+          </div>
+
+          <div class="beat-dots" id="beat-dots" aria-live="off">
+            <span class="beat-dot" data-beat-idx="0">1</span>
+            <span class="beat-dot" data-beat-idx="1">2</span>
+            <span class="beat-dot" data-beat-idx="2">3</span>
+            <span class="beat-dot" data-beat-idx="3">4</span>
+          </div>
+
+          <div class="bpm-slider-row">
+            <button type="button" class="step-btn" data-bpm-delta="-5">-5</button>
+            <button type="button" class="step-btn" data-bpm-delta="-1">-1</button>
+            <input type="range" id="bpm-slider" min="40" max="200" value="75" aria-label="Điều chỉnh tốc độ BPM" />
+            <button type="button" class="step-btn" data-bpm-delta="1">+1</button>
+            <button type="button" class="step-btn" data-bpm-delta="5">+5</button>
+          </div>
+
+          <div class="metro-actions">
+            <button type="button" class="btn btn-primary" id="metro-toggle-btn">
+              ▶ Bắt đầu đếm nhịp
+            </button>
+            <button type="button" class="btn btn-secondary" id="tap-tempo-btn">
+              Tap Tempo (Gõ tìm nhịp)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. STANDARD TUNER REFERENCE -->
+      <div class="tool-card card" id="tuner-tool">
+        <div class="tool-head">
+          <div>
+            <span class="eyebrow">Công cụ 02</span>
+            <h2>Âm chuẩn lên dây (Standard Tuning E-A-D-G-B-E)</h2>
+          </div>
+          <label class="repeat-toggle">
+            <input type="checkbox" id="tuner-repeat" />
+            <span>Tự lặp mỗi 2.5 giây (rảnh tay vặn khóa)</span>
+          </label>
+        </div>
+
+        <p class="tool-desc">
+          Bấm vào từng dây bên dưới để nghe cao độ chuẩn, sau đó gảy dây đàn của bạn và vặn khóa cho hai âm thanh hòa làm một.
+        </p>
+
+        <div class="tuner-grid">
+          {tunerStrings.map((s) => (
+            <button
+              type="button"
+              class="tuner-btn"
+              data-tuner-freq={s.freq}
+              data-tuner-str={s.num}
+            >
+              <span class="ts-num">Dây {s.num}</span>
+              <strong class="ts-note">{s.note}</strong>
+              <span class="ts-label">{s.label} ({s.hint})</span>
+              <span class="ts-hz">{s.freq} Hz</span>
+            </button>
+          ))}
+        </div>
+
+        <div class="tuner-foot">
+          <button type="button" class="btn btn-secondary btn-sm" id="tuner-stop-btn" hidden>
+            ■ Dừng lặp âm chuẩn
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. ONE-MINUTE CHANGES TRAINER -->
+      <div class="tool-card card" id="omc-tool">
+        <div class="tool-head">
+          <div>
+            <span class="eyebrow">Công cụ 03 · Phương pháp JustinGuitar</span>
+            <h2>Luyện Chuyển Hợp Âm 1 Phút (One-Minute Changes)</h2>
+          </div>
+          <span class="badge badge-sage">Mục tiêu vượt bài: ≥ 30 lần/phút</span>
+        </div>
+
+        <p class="tool-desc">
+          Chọn một cặp hợp âm bạn đang tập, bấm <strong>Bắt đầu 60 giây</strong> và đếm số lần chuyển sạch qua lại giữa hai hợp âm.
+          Hết giờ hãy lưu điểm để theo dõi kỷ lục cá nhân!
+        </p>
+
+        <div class="omc-grid">
+          <div class="omc-main">
+            <div class="omc-pair-select">
+              <label for="omc-pair">Chọn cặp hợp âm:</label>
+              <select id="omc-pair">
+                {omcPairs.map((p) => (
+                  <option value={p}>{p}</option>
+                ))}
+              </select>
+            </div>
+
+            <div class="omc-timer-box">
+              <div class="omc-clock" id="omc-clock">01:00</div>
+              <div class="omc-status" id="omc-status">Sẵn sàng — đặt tay vào hợp âm đầu tiên</div>
+            </div>
+
+            <div class="omc-controls">
+              <button type="button" class="btn btn-primary" id="omc-start-btn">▶ Bắt đầu 60 giây</button>
+              <button type="button" class="btn btn-secondary" id="omc-reset-btn">Đặt lại</button>
+            </div>
+
+            <form class="omc-score-form" id="omc-score-form">
+              <label for="omc-score-input">Số lần chuyển bạn đạt được:</label>
+              <div class="omc-score-row">
+                <input type="number" id="omc-score-input" min="0" max="200" placeholder="VD: 34" required />
+                <button type="submit" class="btn btn-dark btn-sm">Lưu kỷ lục</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="omc-records">
+            <div class="omc-rec-head">
+              <h3>Kỷ lục cá nhân của bạn</h3>
+              <button type="button" class="link-reset" id="omc-clear-btn">Xóa bảng</button>
+            </div>
+            <div id="omc-records-list" class="omc-records-list">
+              <p class="omc-empty">Chưa có kỷ lục nào. Hãy chạy thử 1 phút đầu tiên nhé!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script is:inline>
+  // ================= 1. METRONOME =================
+  (() => {
+    let audioCtx = null;
+    let isPlaying = false;
+    let bpm = 75;
+    let beatsPerBar = 4;
+    let currentBeat = 0;
+    let nextNoteTime = 0;
+    let timerId = null;
+    let tapTimes = [];
+
+    const bpmVal = document.getElementById('bpm-val');
+    const bpmSlider = document.getElementById('bpm-slider');
+    const bpmName = document.getElementById('bpm-tempo-name');
+    const toggleBtn = document.getElementById('metro-toggle-btn');
+    const tapBtn = document.getElementById('tap-tempo-btn');
+    const dotsWrap = document.getElementById('beat-dots');
+    const sigBtns = document.querySelectorAll('.sig-btn');
+
+    function getTempoName(v) {
+      if (v < 60) return 'Largo · Rất chậm';
+      if (v < 76) return 'Adagio · Chậm rãi';
+      if (v < 96) return 'Andante · Nhịp bước đều';
+      if (v < 118) return 'Moderato · Vừa phải';
+      if (v < 145) return 'Allegro · Nhanh vui tươi';
+      return 'Vivace · Rất nhanh';
+    }
+
+    function setBpm(v) {
+      bpm = Math.max(40, Math.min(200, Math.round(v)));
+      bpmVal.textContent = String(bpm);
+      bpmSlider.value = String(bpm);
+      bpmName.textContent = getTempoName(bpm);
+    }
+
+    // Read ?bpm= from URL (when coming from Songbook)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('bpm')) {
+      const parsed = parseInt(params.get('bpm'), 10);
+      if (!isNaN(parsed)) setBpm(parsed);
+    }
+
+    function rebuildDots() {
+      dotsWrap.innerHTML = '';
+      for (let i = 0; i < beatsPerBar; i++) {
+        const span = document.createElement('span');
+        span.className = 'beat-dot';
+        span.dataset.beatIdx = String(i);
+        span.textContent = String(i + 1);
+        dotsWrap.appendChild(span);
+      }
+    }
+
+    function playClick(time, beatIdx) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const isAccent = beatIdx === 0;
+      const isSecondary = beatsPerBar === 6 && beatIdx === 3;
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isAccent ? 1200 : isSecondary ? 950 : 760, time);
+
+      gain.gain.setValueAtTime(isAccent ? 0.45 : isSecondary ? 0.3 : 0.2, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.055);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(time);
+      osc.stop(time + 0.06);
+
+      const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+      setTimeout(() => {
+        const dots = dotsWrap.querySelectorAll('.beat-dot');
+        dots.forEach((d, idx) => {
+          d.classList.toggle('active', idx === beatIdx);
+          d.classList.toggle('accent', idx === 0 && idx === beatIdx);
+        });
+      }, delayMs);
+    }
+
+    function scheduler() {
+      while (nextNoteTime < audioCtx.currentTime + 0.1) {
+        playClick(nextNoteTime, currentBeat);
+        const secondsPerBeat = 60.0 / bpm;
+        nextNoteTime += secondsPerBeat;
+        currentBeat = (currentBeat + 1) % beatsPerBar;
+      }
+    }
+
+    function startMetro() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      isPlaying = true;
+      currentBeat = 0;
+      nextNoteTime = audioCtx.currentTime + 0.04;
+      timerId = setInterval(scheduler, 25);
+      toggleBtn.textContent = '■ Dừng đếm nhịp';
+      toggleBtn.classList.add('is-running');
+    }
+
+    function stopMetro() {
+      isPlaying = false;
+      clearInterval(timerId);
+      dotsWrap.querySelectorAll('.beat-dot').forEach((d) => d.classList.remove('active', 'accent'));
+      toggleBtn.textContent = '▶ Bắt đầu đếm nhịp';
+      toggleBtn.classList.remove('is-running');
+    }
+
+    toggleBtn.addEventListener('click', () => (isPlaying ? stopMetro() : startMetro()));
+    bpmSlider.addEventListener('input', (e) => setBpm(Number(e.target.value)));
+
+    document.querySelectorAll('[data-bpm-delta]').forEach((btn) => {
+      btn.addEventListener('click', () => setBpm(bpm + Number(btn.dataset.bpmDelta)));
+    });
+
+    sigBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        beatsPerBar = Number(btn.dataset.beats);
+        sigBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        currentBeat = 0;
+        rebuildDots();
+      });
+    });
+
+    tapBtn.addEventListener('click', () => {
+      const now = performance.now();
+      if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) {
+        tapTimes = [];
+      }
+      tapTimes.push(now);
+      if (tapTimes.length > 5) tapTimes.shift();
+      if (tapTimes.length >= 2) {
+        let sum = 0;
+        for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
+        const avgMs = sum / (tapTimes.length - 1);
+        setBpm(60000 / avgMs);
+      }
+    });
+  })();
+
+  // ================= 2. TUNER REFERENCE =================
+  (() => {
+    const tunerBtns = document.querySelectorAll('.tuner-btn');
+    const repeatBox = document.getElementById('tuner-repeat');
+    const stopBtn = document.getElementById('tuner-stop-btn');
+    let loopId = null;
+    let activeBtn = null;
+
+    function stopLoop() {
+      clearInterval(loopId);
+      loopId = null;
+      if (activeBtn) activeBtn.classList.remove('active');
+      activeBtn = null;
+      stopBtn.hidden = true;
+    }
+
+    tunerBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const freq = Number(btn.dataset.tunerFreq);
+        stopLoop();
+        btn.classList.add('active');
+        activeBtn = btn;
+        window.GuitarAudio.playNote(freq, 2.4);
+
+        if (repeatBox.checked) {
+          stopBtn.hidden = false;
+          loopId = setInterval(() => {
+            window.GuitarAudio.playNote(freq, 2.4);
+          }, 2500);
+        } else {
+          setTimeout(() => {
+            if (activeBtn === btn && !loopId) btn.classList.remove('active');
+          }, 1200);
+        }
+      });
+    });
+
+    repeatBox.addEventListener('change', () => {
+      if (!repeatBox.checked) stopLoop();
+    });
+
+    stopBtn.addEventListener('click', stopLoop);
+  })();
+
+  // ================= 3. ONE-MINUTE CHANGES (OMC) =================
+  (() => {
+    const clockEl = document.getElementById('omc-clock');
+    const statusEl = document.getElementById('omc-status');
+    const startBtn = document.getElementById('omc-start-btn');
+    const resetBtn = document.getElementById('omc-reset-btn');
+    const pairSelect = document.getElementById('omc-pair');
+    const scoreForm = document.getElementById('omc-score-form');
+    const scoreInput = document.getElementById('omc-score-input');
+    const listEl = document.getElementById('omc-records-list');
+    const clearBtn = document.getElementById('omc-clear-btn');
+
+    let remaining = 60;
+    let intervalId = null;
+
+    function fmt(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function playChime() {
+      window.GuitarAudio.strumChord([261.63, 329.63, 392.0, 523.25]);
+    }
+
+    function getRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(window.MusicTalentStore.OMC_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function renderRecords() {
+      const rec = getRecords();
+      const entries = Object.entries(rec);
+      if (!entries.length) {
+        listEl.innerHTML = '<p class="omc-empty">Chưa có kỷ lục nào. Hãy chạy thử 1 phút đầu tiên nhé!</p>';
+        return;
+      }
+      listEl.innerHTML = entries
+        .map(([pair, data]) => {
+          const passed = data.best >= 30;
+          return `
+            <div class="omc-rec-row">
+              <div>
+                <strong>${pair}</strong>
+                <span class="omc-rec-date">Cập nhật: ${data.date}</span>
+              </div>
+              <span class="badge ${passed ? 'badge-sage' : 'badge-accent'}">${data.best} lần/phút</span>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function resetTimer() {
+      clearInterval(intervalId);
+      intervalId = null;
+      remaining = 60;
+      clockEl.textContent = fmt(remaining);
+      statusEl.textContent = 'Sẵn sàng — đặt tay vào hợp âm đầu tiên';
+      startBtn.textContent = '▶ Bắt đầu 60 giây';
+      startBtn.disabled = false;
+    }
+
+    startBtn.addEventListener('click', () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+        startBtn.textContent = '▶ Tiếp tục';
+        statusEl.textContent = 'Đã tạm dừng';
+        return;
+      }
+      if (remaining === 0) remaining = 60;
+      startBtn.textContent = '❚❚ Tạm dừng';
+      statusEl.textContent = `Đang tập ${pairSelect.value} — đếm số lần chuyển sạch...`;
+      window.GuitarAudio.playNote(523.25, 0.35);
+
+      intervalId = setInterval(() => {
+        remaining--;
+        clockEl.textContent = fmt(remaining);
+        if (remaining <= 0) {
+          clearInterval(intervalId);
+          intervalId = null;
+          playChime();
+          startBtn.textContent = '▶ Tập lại 60 giây';
+          statusEl.textContent = 'Hết giờ! Hãy nhập số lần chuyển bạn đếm được ở bên dưới.';
+          scoreInput.focus();
+        }
+      }, 1000);
+    });
+
+    resetBtn.addEventListener('click', resetTimer);
+
+    scoreForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = parseInt(scoreInput.value, 10);
+      if (isNaN(val) || val < 0) return;
+      const pair = pairSelect.value;
+      const rec = getRecords();
+      const prevBest = rec[pair]?.best ?? 0;
+      rec[pair] = {
+        best: Math.max(prevBest, val),
+        last: val,
+        date: new Date().toLocaleDateString('vi-VN'),
+      };
+      localStorage.setItem(window.MusicTalentStore.OMC_KEY, JSON.stringify(rec));
+      scoreInput.value = '';
+      renderRecords();
+      statusEl.textContent =
+        val > prevBest
+          ? `Kỷ lục mới cho ${pair}: ${val} lần/phút!`
+          : `Đã ghi nhận ${val} lần/phút (Kỷ lục hiện tại: ${prevBest}).`;
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if (confirm('Xóa toàn bộ bảng kỷ lục One-Minute Changes?')) {
+        localStorage.removeItem(window.MusicTalentStore.OMC_KEY);
+        renderRecords();
+      }
+    });
+
+    renderRecords();
+  })();
+</script>
+
+<style>
+  .page-hero {
+    padding: 46px 0 32px;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 3.6vw, 2.75rem);
+    margin-top: 10px;
+  }
+
+  .page-desc {
+    color: var(--ink-muted);
+    margin-top: 10px;
+    max-width: 62ch;
+  }
+
+  .tools-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .tool-card {
+    padding: 30px;
+  }
+
+  .tool-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .tool-head h2 {
+    font-size: 1.6rem;
+    margin-top: 4px;
+  }
+
+  .tool-desc {
+    color: var(--ink-muted);
+    margin-bottom: 20px;
+    font-size: 0.94rem;
+  }
+
+  /* Metronome */
+  .sig-group {
+    display: inline-flex;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .sig-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  .sig-btn.active {
+    background: var(--bg-dark);
+    color: #FFFFFF;
+  }
+
+  .metro-body {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 26px;
+  }
+
+  .bpm-display-wrap {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .bpm-number {
+    font-family: var(--font-mono);
+    font-size: clamp(3rem, 6vw, 4.4rem);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .bpm-meta {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+  }
+
+  .bpm-meta span:first-child {
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+
+  .beat-dots {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .beat-dot {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 2px solid var(--border-strong);
+    background: var(--bg-card);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--ink-subtle);
+    transition: transform 0.08s ease, background 0.08s ease;
+  }
+
+  .beat-dot.active {
+    background: var(--bg-dark);
+    border-color: var(--bg-dark);
+    color: #FFFFFF;
+    transform: scale(1.12);
+  }
+
+  .beat-dot.accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+    transform: scale(1.18);
+  }
+
+  .bpm-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .bpm-slider-row input[type='range'] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 6px;
+    cursor: pointer;
+  }
+
+  .step-btn {
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.84rem;
+    color: var(--ink);
+  }
+
+  .step-btn:hover {
+    background: var(--bg-soft);
+  }
+
+  .metro-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* Tuner */
+  .repeat-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+
+  .repeat-toggle input {
+    accent-color: var(--accent);
+    width: 16px;
+    height: 16px;
+  }
+
+  .tuner-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+  }
+
+  .tuner-btn {
+    padding: 18px 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+  }
+
+  .tuner-btn:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .tuner-btn.active {
+    background: var(--bg-dark);
+    border-color: var(--bg-dark);
+    color: #FFFFFF;
+    box-shadow: var(--shadow-md);
+  }
+
+  .ts-num {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-subtle);
+    font-weight: 700;
+  }
+
+  .tuner-btn.active .ts-num,
+  .tuner-btn.active .ts-label,
+  .tuner-btn.active .ts-hz {
+    color: rgba(247, 241, 232, 0.78);
+  }
+
+  .ts-note {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    line-height: 1.1;
+    color: var(--accent);
+  }
+
+  .tuner-btn.active .ts-note {
+    color: #F4A56D;
+  }
+
+  .ts-label {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .ts-hz {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--ink-subtle);
+  }
+
+  .tuner-foot {
+    margin-top: 14px;
+    display: flex;
+    justify-content: center;
+  }
+
+  /* OMC */
+  .omc-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 24px;
+  }
+
+  .omc-main {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .omc-pair-select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .omc-pair-select select {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--ink);
+  }
+
+  .omc-timer-box {
+    text-align: center;
+    padding: 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .omc-clock {
+    font-family: var(--font-mono);
+    font-size: 3.1rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+
+  .omc-status {
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+    margin-top: 6px;
+  }
+
+  .omc-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .omc-score-form {
+    border-top: 1px dashed var(--border-strong);
+    padding-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .omc-score-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .omc-score-row input {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+  }
+
+  .omc-records {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+  }
+
+  .omc-rec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .omc-rec-head h3 {
+    font-size: 1.15rem;
+  }
+
+  .link-reset {
+    background: none;
+    border: none;
+    color: var(--ink-subtle);
+    font-size: 0.8rem;
+    text-decoration: underline;
+  }
+
+  .omc-records-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .omc-empty {
+    font-size: 0.88rem;
+    color: var(--ink-subtle);
+  }
+
+  :global(.omc-rec-row) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  :global(.omc-rec-date) {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--ink-subtle);
+  }
+
+  @media (max-width: 900px) {
+    .tuner-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .omc-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .tuner-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .tool-card {
+      padding: 20px;
+    }
+  }
+</style>

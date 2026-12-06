@@ -1,0 +1,179 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ChordDiagram from '../components/ChordDiagram.astro';
+import { CHORDS } from '../data/chords';
+
+const categories = [
+  { id: 'all', label: 'Tất cả (16)' },
+  { id: 'open-major', label: 'Trưởng mở (5)' },
+  { id: 'open-minor', label: 'Thứ mở (3)' },
+  { id: 'barre-bridge', label: 'Bước đệm F (2)' },
+  { id: 'barre', label: 'Hợp âm chặn (2)' },
+  { id: 'seventh', label: 'Hợp âm 7 (4)' },
+];
+---
+
+<Layout
+  title="Thư viện 16 Hợp âm Guitar chuẩn cho Beginner"
+  description="Biểu đồ thế bấm hợp âm Guitar rõ nét, hướng dẫn số ngón tay, mẹo bấm sạch và nút nghe âm thanh mẫu."
+  activeNav="chords"
+>
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">Thư viện tương tác</span>
+      <h1 class="page-title">16 Hợp âm Guitar thiết yếu cho người mới</h1>
+      <p class="page-desc">
+        Chỉ cần thành thục 16 hợp âm dưới đây (kết hợp thêm Capo), bạn có thể tự tin đệm hơn 85% bài hát
+        Pop, Ballad, Indie Việt và US-UK. Nhấn nút <strong>Nghe</strong> trên từng thẻ để nghe cao độ chuẩn!
+      </p>
+
+      <div class="legend-strip">
+        <span><strong class="leg-o">○</strong> Dây buông (đánh)</span>
+        <span><strong class="leg-x">×</strong> Không đánh dây này</span>
+        <span><strong class="leg-dot">1–4</strong> Số ngón tay trái (1: Trỏ · 2: Giữa · 3: Áp út · 4: Út)</span>
+      </div>
+
+      <div class="filter-bar" role="tablist" aria-label="Lọc theo nhóm hợp âm">
+        {categories.map((cat, idx) => (
+          <button
+            type="button"
+            class:list={['filter-btn', { active: idx === 0 }]}
+            data-filter-cat={cat.id}
+          >
+            {cat.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="chords-grid" id="chords-grid">
+        {CHORDS.map((chord) => (
+          <ChordDiagram chord={chord} />
+        ))}
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script is:inline>
+  const filterBtns = document.querySelectorAll('[data-filter-cat]');
+  const cards = document.querySelectorAll('#chords-grid .chord-card');
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cat = btn.getAttribute('data-filter-cat');
+      filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      cards.forEach((card) => {
+        const match = cat === 'all' || card.getAttribute('data-chord-category') === cat;
+        card.style.display = match ? '' : 'none';
+      });
+    });
+  });
+</script>
+
+<style>
+  .page-hero {
+    padding: 46px 0 32px;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 3.6vw, 2.75rem);
+    margin-top: 10px;
+  }
+
+  .page-desc {
+    color: var(--ink-muted);
+    margin-top: 10px;
+    max-width: 62ch;
+  }
+
+  .legend-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 20px;
+    padding: 12px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  .leg-o {
+    color: var(--sage);
+    margin-right: 4px;
+  }
+
+  .leg-x {
+    color: #B34A2D;
+    margin-right: 4px;
+  }
+
+  .leg-dot {
+    background: var(--ink);
+    color: #FFFFFF;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    font-size: 0.74rem;
+    margin-right: 5px;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 22px;
+  }
+
+  .filter-btn {
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    color: var(--ink-muted);
+    font-size: 0.86rem;
+    font-weight: 600;
+    transition: all 0.15s ease;
+  }
+
+  .filter-btn:hover {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+
+  .filter-btn.active {
+    background: var(--bg-dark);
+    border-color: var(--bg-dark);
+    color: var(--ink-on-dark);
+  }
+
+  .chords-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+  }
+
+  @media (max-width: 1024px) {
+    .chords-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (max-width: 740px) {
+    .chords-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .chords-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
