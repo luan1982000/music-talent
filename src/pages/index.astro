@@ -205,14 +205,23 @@ const lessonSlugs = LESSONS.map((l) => ({ slug: l.slug, number: l.number, title:
     </div>
   </section>
 
-  <!-- TOOLKIT & SONGBOOK CALLOUTS -->
+  <!-- THEORY, TOOLKIT & SONGBOOK CALLOUTS -->
   <section class="section cta-band">
     <div class="container cta-grid">
+      <div class="cta-card cta-light">
+        <span class="eyebrow">Hiểu bản chất âm nhạc</span>
+        <h3>Nhạc lý căn bản: Nốt, Phách, Nhịp & Cần đàn tương tác</h3>
+        <p>
+          Nắm gọn trường độ nốt tròn–trắng–đen–móc đơn, cách đếm nhịp 4/4, 3/4, 6/8, cấu tạo hợp âm trưởng/thứ và bấm thử mọi nốt trên 12 ngăn đàn.
+        </p>
+        <a href={withBase('theory/')} class="btn btn-dark">Học Nhạc lý căn bản →</a>
+      </div>
+
       <div class="cta-card cta-dark">
         <span class="eyebrow" style="color: #E89E67">Phòng tập tích hợp</span>
         <h3>Metronome, Lên dây & Đếm 1 phút ngay trên web</h3>
         <p>
-          Không cần cài thêm app phức tạp: mở máy đếm nhịp 4/4 – 6/8 chuẩn xác, nghe cao độ 6 dây đàn chuẩn và luyện One-Minute Changes có lưu kỷ lục tự động.
+          Mở máy đếm nhịp 4/4 – 6/8 chuẩn xác, nghe cao độ 6 dây đàn chuẩn và luyện One-Minute Changes có lưu kỷ lục tự động.
         </p>
         <a href={withBase('tools/')} class="btn btn-primary">Mở công cụ luyện tập →</a>
       </div>
@@ -551,17 +560,21 @@ const lessonSlugs = LESSONS.map((l) => ({ slug: l.slug, number: l.number, title:
 
   .cta-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 22px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
   }
 
   .cta-card {
     border-radius: var(--radius-lg);
-    padding: 34px;
+    padding: 30px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 14px;
+  }
+
+  .cta-card .btn {
+    margin-top: auto;
   }
 
   .cta-card h3 {

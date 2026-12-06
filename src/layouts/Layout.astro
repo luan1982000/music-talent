@@ -6,7 +6,7 @@ import { LESSONS } from '../data/curriculum';
 interface Props {
   title: string;
   description?: string;
-  activeNav?: 'home' | 'roadmap' | 'chords' | 'songs' | 'tools';
+  activeNav?: 'home' | 'roadmap' | 'theory' | 'chords' | 'songs' | 'tools';
 }
 
 const {
@@ -19,9 +19,10 @@ const totalLessons = LESSONS.length;
 const navItems = [
   { id: 'home', label: 'Trang chủ', href: withBase('') },
   { id: 'roadmap', label: 'Lộ trình 12 bài', href: withBase('roadmap/') },
+  { id: 'theory', label: 'Nhạc lý', href: withBase('theory/') },
   { id: 'chords', label: 'Hợp âm', href: withBase('chords/') },
-  { id: 'songs', label: 'Kho bài hát', href: withBase('songs/') },
-  { id: 'tools', label: 'Công cụ tập', href: withBase('tools/') },
+  { id: 'songs', label: 'Bài hát', href: withBase('songs/') },
+  { id: 'tools', label: 'Công cụ', href: withBase('tools/') },
 ] as const;
 ---
 
@@ -117,6 +118,7 @@ const navItems = [
           <div>
             <div class="footer-title">Thực hành</div>
             <ul class="footer-links">
+              <li><a href={withBase('theory/')}>Nhạc lý căn bản (Nốt, Phách, Nhịp)</a></li>
               <li><a href={withBase('chords/')}>Thư viện 16 Hợp âm chuẩn</a></li>
               <li><a href={withBase('songs/')}>Kho bài hát Beginner</a></li>
               <li><a href={withBase('tools/')}>Metronome, Tuner & Đếm 1 phút</a></li>

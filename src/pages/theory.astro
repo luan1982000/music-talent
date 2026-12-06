@@ -1,0 +1,1428 @@
+---
+import Layout from '../layouts/Layout.astro';
+import {
+  NATURAL_NOTES,
+  CHROMATIC_NOTES,
+  NOTE_DURATIONS,
+  TIME_SIGNATURES,
+  KEY_FAMILIES,
+  CAPO_TRANSPOSITION,
+} from '../data/theory';
+import { withBase } from '../utils/url';
+
+// Build 6-string x 13-fret (0..12) interactive fretboard data from String 1 (high e) down to String 6 (low E)
+const fretboardStrings = [
+  { stringNum: 1, openNoteIdx: 4, openLabel: 'e (1)', openFreq: 329.63 },
+  { stringNum: 2, openNoteIdx: 11, openLabel: 'B (2)', openFreq: 246.94 },
+  { stringNum: 3, openNoteIdx: 7, openLabel: 'G (3)', openFreq: 196.0 },
+  { stringNum: 4, openNoteIdx: 2, openLabel: 'D (4)', openFreq: 146.83 },
+  { stringNum: 5, openNoteIdx: 9, openLabel: 'A (5)', openFreq: 110.0 },
+  { stringNum: 6, openNoteIdx: 4, openLabel: 'E (6)', openFreq: 82.41 },
+].map((s) => ({
+  ...s,
+  frets: Array.from({ length: 13 }, (_, fret) => {
+    const noteName = CHROMATIC_NOTES[(s.openNoteIdx + fret) % 12];
+    const isSharp = noteName.includes('#');
+    const freq = Number((s.openFreq * Math.pow(2, fret / 12)).toFixed(2));
+    return { fret, noteName, isSharp, freq };
+  }),
+}));
+
+const fretNumbers = Array.from({ length: 13 }, (_, i) => i);
+const markerFrets = new Set([3, 5, 7, 9, 12]);
+
+const chordComparisons = [
+  {
+    pair: 'Đô Trưởng (C) vs Đô Thứ (Cm)',
+    majorLabel: 'C Trưởng (C - E - G)',
+    majorFreqs: [261.63, 329.63, 392.0, 523.25],
+    minorLabel: 'Cm Thứ (C - Eb - G)',
+    minorFreqs: [261.63, 311.13, 392.0, 523.25],
+    diff: 'Chỉ hạ nốt E xuống nửa cung thành Eb (lùi 1 ngăn đàn) — cảm giác lập tức chuyển từ tươi sáng sang sâu lắng!',
+  },
+  {
+    pair: 'La Trưởng (A) vs La Thứ (Am)',
+    majorLabel: 'A Trưởng (A - C# - E)',
+    majorFreqs: [110.0, 164.81, 220.0, 277.18, 329.63],
+    minorLabel: 'Am Thứ (A - C - E)',
+    minorFreqs: [110.0, 164.81, 220.0, 261.63, 329.63],
+    diff: 'Trên đàn Guitar: dây 2 ngăn 2 (nốt C# của hợp âm A) lùi xuống dây 2 ngăn 1 (nốt C) là ra ngay Am!',
+  },
+  {
+    pair: 'Mi Trưởng (E) vs Mi Thứ (Em)',
+    majorLabel: 'E Trưởng (E - G# - B)',
+    majorFreqs: [82.41, 123.47, 164.81, 207.65, 246.94, 329.63],
+    minorLabel: 'Em Thứ (E - G - B)',
+    minorFreqs: [82.41, 123.47, 164.81, 196.0, 246.94, 329.63],
+    diff: 'Nhấc đúng ngón trỏ ở dây 3 ngăn 1 (G#) để buông thành dây 3 ngăn 0 (G) — biến E trưởng thành Em trong 1 tích tắc!',
+  },
+];
+
+const chapters = [
+  { id: 'not-nhac', num: '01', label: 'Nốt nhạc & Cần đàn' },
+  { id: 'truong-do', num: '02', label: 'Trường độ & Dấu lặng' },
+  { id: 'nhip-phach', num: '03', label: 'Phách & Số chỉ nhịp' },
+  { id: 'am-giai', num: '04', label: 'Cung & Âm giai' },
+  { id: 'cau-tao-hop-am', num: '05', label: 'Cấu tạo Hợp âm' },
+  { id: 'tong-capo', num: '06', label: 'Tông nhạc & Capo' },
+];
+---
+
+<Layout
+  title="Nhạc lý căn bản cho người học Guitar"
+  description="Giải thích trực quan và dễ hiểu toàn bộ nhạc lý nền tảng cho người mới tập Guitar: nốt nhạc, trường độ, phách, nhịp 4/4 – 3/4 – 6/8, âm giai, cấu tạo hợp âm và bảng đổi tông Capo."
+  activeNav="theory"
+>
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">Nhạc lý ứng dụng · Dễ hiểu cho người mới</span>
+      <h1 class="page-title">Nhạc lý Guitar căn bản: Nốt, Phách, Nhịp & Hợp âm</h1>
+      <p class="page-desc">
+        Không hàn lâm khô khan — toàn bộ kiến thức nhạc lý thiết yếu được gắn trực tiếp lên 6 dây đàn Guitar,
+        có <strong>âm thanh minh họa trực tiếp</strong> để bạn nghe một lần là hiểu ngay bản chất.
+      </p>
+
+      <nav class="chapter-nav" aria-label="Mục lục nhạc lý">
+        {chapters.map((c) => (
+          <a href={`#${c.id}`} class="chapter-pill">
+            <span class="cp-num">{c.num}</span>
+            <span>{c.label}</span>
+          </a>
+        ))}
+      </nav>
+    </div>
+  </section>
+
+  <div class="container theory-stack">
+    <!-- ==================== CHƯƠNG 1: NỐT NHẠC & CẦN ĐÀN ==================== -->
+    <section class="theory-section" id="not-nhac">
+      <div class="sec-head">
+        <span class="eyebrow">Chương 01</span>
+        <h2>7 Nốt nhạc, 12 Nửa cung & Bản đồ Cần đàn</h2>
+        <p class="sec-desc">
+          Âm nhạc phương Tây xoay quanh 7 tên nốt cơ bản ký hiệu bằng 7 chữ cái đầu bảng chữ cái (A → G).
+          Bấm vào từng thẻ để nghe cao độ thật của từng nốt!
+        </p>
+      </div>
+
+      <div class="notes-row">
+        {NATURAL_NOTES.map((n) => (
+          <button
+            type="button"
+            class="note-tile card"
+            data-play-note={n.freq}
+            aria-label={`Nghe nốt ${n.solfege} (${n.letter})`}
+          >
+            <span class="nt-letter">{n.letter}</span>
+            <span class="nt-solfege">{n.solfege}</span>
+            <span class="nt-hz">{n.freq} Hz</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="rule-banner">
+        <strong>Quy tắc vàng 12 nửa cung trên đàn Guitar:</strong>
+        <p>
+          Giữa hầu hết hai nốt liền kề đều có 1 nốt ở giữa gọi là dấu Thăng (<code>#</code> — cao lên nửa cung) hoặc Giáng (<code>b</code> — hạ xuống nửa cung),
+          ví dụ <code>C#</code> và <code>Db</code> thực chất là <strong>cùng 1 ngăn đàn</strong>.
+          <strong>Ngoại lệ duy nhất cần thuộc lòng:</strong> giữa <code>E – F</code> (Mi – Fa) và <code>B – C</code> (Si – Đô)
+          <strong>KHÔNG có nốt ở giữa</strong> — chúng nằm sát vách nhau (chỉ cách 1 ngăn đàn)!
+        </p>
+        <div class="chromatic-strip">
+          {CHROMATIC_NOTES.map((cn) => (
+            <span class:list={['chrom-chip', { sharp: cn.includes('#') }]}>{cn}</span>
+          ))}
+        </div>
+      </div>
+
+      <!-- INTERACTIVE FRETBOARD -->
+      <div class="fretboard-card card">
+        <div class="fb-top">
+          <div>
+            <h3>Bản đồ Cần đàn tương tác (Ngăn 0 → Ngăn 12)</h3>
+            <p class="fb-sub">Bấm vào bất kỳ ô nào trên cần đàn để nghe nốt, hoặc chọn 1 nốt bên dưới để soi sáng toàn bộ vị trí của nó!</p>
+          </div>
+          <div class="fb-filter-notes" id="fb-note-filters">
+            <button type="button" class="fb-note-btn active" data-hl-note="none">Tất cả</button>
+            {NATURAL_NOTES.map((n) => (
+              <button type="button" class="fb-note-btn" data-hl-note={n.letter}>{n.letter}</button>
+            ))}
+          </div>
+        </div>
+
+        <div class="fb-scroll">
+          <div class="fretboard-grid">
+            {/* Fret header numbers */}
+            <div class="fb-row fb-header-row">
+              <div class="fb-label-cell">Dây</div>
+              {fretNumbers.map((f) => (
+                <div class:list={['fb-fret-num', { nut: f === 0, marked: markerFrets.has(f) }]}>
+                  {f === 0 ? 'Buông' : f}
+                </div>
+              ))}
+            </div>
+
+            {fretboardStrings.map((str) => (
+              <div class="fb-row">
+                <div class="fb-label-cell">{str.openLabel}</div>
+                {str.frets.map((cell) => (
+                  <button
+                    type="button"
+                    class:list={['fb-cell', { nut: cell.fret === 0, sharp: cell.isSharp }]}
+                    data-fb-note={cell.noteName}
+                    data-play-note={cell.freq}
+                    title={`Dây ${str.stringNum}, Ngăn ${cell.fret}: Nốt ${cell.noteName} (${cell.freq} Hz)`}
+                  >
+                    <span class="fb-dot">{cell.noteName}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div class="fb-readout" id="fb-readout">
+          Mẹo: Ngăn 12 (có 2 chấm trắng trên đàn) luôn lặp lại đúng tên nốt của dây buông nhưng cao hơn 1 quãng tám!
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHƯƠNG 2: TRƯỜNG ĐỘ & DẤU LẶNG ==================== -->
+    <section class="theory-section" id="truong-do">
+      <div class="sec-head">
+        <span class="eyebrow">Chương 02</span>
+        <h2>Trường độ Nốt nhạc & Dấu lặng (Độ dài ngắn của âm thanh)</h2>
+        <p class="sec-desc">
+          Nếu <em>cao độ</em> cho biết nốt cao hay thấp, thì <strong>trường độ</strong> cho biết nốt đó ngân dài bao nhiêu phách.
+          Mỗi bậc chia đôi thời gian của bậc trước! Bấm <strong>Nghe mẫu 1 ô nhịp 4/4</strong> để cảm nhận bằng tai.
+        </p>
+      </div>
+
+      <div class="durations-grid">
+        {NOTE_DURATIONS.map((d) => (
+          <article class="dur-card card">
+            <div class="dur-top">
+              <div class="dur-svg-box" aria-hidden="true">
+                {d.id === 'whole' && (
+                  <svg viewBox="0 0 48 48" width="42" height="42">
+                    <ellipse cx="24" cy="28" rx="10" ry="7" fill="none" stroke="#1E1712" stroke-width="3" />
+                  </svg>
+                )}
+                {d.id === 'half' && (
+                  <svg viewBox="0 0 48 48" width="42" height="42">
+                    <ellipse cx="19" cy="34" rx="8.5" ry="6" transform="rotate(-18 19 34)" fill="none" stroke="#1E1712" stroke-width="2.6" />
+                    <line x1="26.5" y1="32" x2="26.5" y2="8" stroke="#1E1712" stroke-width="2.6" stroke-linecap="round" />
+                  </svg>
+                )}
+                {d.id === 'quarter' && (
+                  <svg viewBox="0 0 48 48" width="42" height="42">
+                    <ellipse cx="19" cy="34" rx="8.5" ry="6" transform="rotate(-18 19 34)" fill="#1E1712" />
+                    <line x1="26.5" y1="32" x2="26.5" y2="8" stroke="#1E1712" stroke-width="2.6" stroke-linecap="round" />
+                  </svg>
+                )}
+                {d.id === 'eighth' && (
+                  <svg viewBox="0 0 48 48" width="42" height="42">
+                    <ellipse cx="17" cy="35" rx="8" ry="5.5" transform="rotate(-18 17 35)" fill="#1E1712" />
+                    <line x1="24" y1="33" x2="24" y2="8" stroke="#1E1712" stroke-width="2.6" stroke-linecap="round" />
+                    <path d="M24 9 C33 12, 35 19, 31 25" fill="none" stroke="#1E1712" stroke-width="2.8" stroke-linecap="round" />
+                  </svg>
+                )}
+                {d.id === 'sixteenth' && (
+                  <svg viewBox="0 0 48 48" width="42" height="42">
+                    <ellipse cx="17" cy="35" rx="8" ry="5.5" transform="rotate(-18 17 35)" fill="#1E1712" />
+                    <line x1="24" y1="33" x2="24" y2="8" stroke="#1E1712" stroke-width="2.6" stroke-linecap="round" />
+                    <path d="M24 9 C33 12, 35 18, 31 23" fill="none" stroke="#1E1712" stroke-width="2.6" stroke-linecap="round" />
+                    <path d="M24 16 C33 19, 35 25, 31 30" fill="none" stroke="#1E1712" stroke-width="2.6" stroke-linecap="round" />
+                  </svg>
+                )}
+              </div>
+              <div>
+                <div class="dur-name">{d.name}</div>
+                <div class="dur-en">{d.english}</div>
+              </div>
+              <span class="badge badge-accent">{d.beats}</span>
+            </div>
+
+            <div class="dur-count">
+              <span class="dc-label">Cách đếm trong 4/4:</span>
+              <code>{d.countExample}</code>
+            </div>
+
+            <p class="dur-use">{d.guitarUse}</p>
+
+            <div class="dur-foot">
+              <span class="dur-rest">Dấu lặng tương ứng: {d.restName}</span>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                data-demo-subdiv={d.subdivisionsPerBar}
+              >
+                ▶ Nghe mẫu 4/4
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div class="mini-callouts-grid">
+        <div class="mini-callout card">
+          <strong>Dấu chấm dôi (Dotted Note — ví dụ Nốt trắng chấm dôi)</strong>
+          <p>
+            Khi có một dấu chấm nhỏ nằm ngay bên phải nốt nhạc, trường độ của nốt đó được <strong>cộng thêm một nửa giá trị của chính nó</strong>.
+            Ví dụ: Nốt trắng (2 phách) + dấu chấm dôi = <strong>3 phách</strong> (ngân trọn 1 ô nhịp 3/4!).
+          </p>
+        </div>
+        <div class="mini-callout card">
+          <strong>Dấu lặng (Rest) — Sự im lặng cũng là âm nhạc</strong>
+          <p>
+            Mỗi loại trường độ nốt đều có một <em>Dấu lặng</em> tương ứng báo hiệu bạn ngừng vang tiếng đàn (dùng tay trái nhả nhẹ hoặc cạnh tay phải chạm tắt dây) đúng số phách quy định.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHƯƠNG 3: PHÁCH & SỐ CHỈ NHỊP ==================== -->
+    <section class="theory-section" id="nhip-phach">
+      <div class="sec-head">
+        <span class="eyebrow">Chương 03</span>
+        <h2>Phách (Beat), Ô nhịp (Bar) & Số chỉ nhịp (Time Signature)</h2>
+        <p class="sec-desc">
+          Hiểu rõ 3 khái niệm xương sống giúp bạn giữ nhịp vững như máy và chọn đúng điệu quạt cho mọi bài hát.
+        </p>
+      </div>
+
+      <div class="concepts-3-grid">
+        <div class="concept-box card">
+          <span class="cb-num">01</span>
+          <h3>Phách (Beat)</h3>
+          <p>
+            Là "nhịp tim" đều đặn của bản nhạc — chính là nhịp chân bạn tự động gõ theo khi nghe một ca khúc.
+            Tốc độ nhanh chậm của phách đo bằng <strong>BPM</strong> (Beats Per Minute — số phách trong 1 phút).
+          </p>
+        </div>
+        <div class="concept-box card">
+          <span class="cb-num">02</span>
+          <h3>Ô nhịp (Bar / Measure)</h3>
+          <p>
+            Là một "khung thời gian" gom một số lượng phách cố định lại với nhau (ngăn cách bằng vạch nhịp dọc).
+            Phách đầu tiên của mỗi ô nhịp (phách 1) luôn là <strong>phách Mạnh</strong> để tai nhận ra chu kỳ mới.
+          </p>
+        </div>
+        <div class="concept-box card">
+          <span class="cb-num">03</span>
+          <h3>Số chỉ nhịp (Ví dụ 4/4, 3/4, 6/8)</h3>
+          <p>
+            Gồm 2 con số xếp chồng lên nhau ở đầu bản nhạc: <strong>Số trên</strong> cho biết <em>có bao nhiêu phách trong 1 ô nhịp</em>;
+            <strong>Số dưới</strong> cho biết <em>loại nốt nào bằng 1 phách</em> (số 4 = nốt đen, số 8 = nốt móc đơn).
+          </p>
+        </div>
+      </div>
+
+      <div class="timesig-grid">
+        {TIME_SIGNATURES.map((ts) => (
+          <article class="ts-card card" data-ts-card={ts.sig}>
+            <div class="ts-card-top">
+              <div class="ts-badge-big">{ts.sig}</div>
+              <div>
+                <h3>{ts.name}</h3>
+                <p class="ts-feel">{ts.feel}</p>
+              </div>
+            </div>
+
+            <div class="ts-beats-visual">
+              {ts.pattern.map((level, idx) => (
+                <div class:list={['ts-beat-bar', level]} data-ts-beat-idx={idx}>
+                  <span class="tsb-num">{idx + 1}</span>
+                  <span class="tsb-lbl">
+                    {level === 'strong' ? 'Mạnh' : level === 'medium' ? 'Vừa' : 'Nhẹ'}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div class="ts-meta">
+              <div><strong>Cách đếm:</strong> {ts.countText}</div>
+              <div><strong>Bài mẫu:</strong> {ts.examples}</div>
+            </div>
+
+            <div class="ts-actions">
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                data-play-timesig={JSON.stringify({ sig: ts.sig, pattern: ts.pattern, bpm: ts.tempoBpm })}
+              >
+                ▶ Nghe mẫu nhịp {ts.sig}
+              </button>
+              <a href={withBase(`tools/?bpm=${ts.tempoBpm}`)} class="btn btn-secondary btn-sm">
+                Tập với Metronome →
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <!-- ==================== CHƯƠNG 4: CUNG, NỬA CUNG & ÂM GIAI ==================== -->
+    <section class="theory-section" id="am-giai">
+      <div class="sec-head">
+        <span class="eyebrow">Chương 04</span>
+        <h2>Cung, Nửa cung & Công thức Âm giai (Scale)</h2>
+        <p class="sec-desc">
+          Âm giai (Scale) đơn giản là một "bảng màu các nốt nhạc nghe hợp tai với nhau". Hiểu Cung & Nửa cung trên cần đàn sẽ giúp bạn tự lập mọi âm giai!
+        </p>
+      </div>
+
+      <div class="scale-grid">
+        <div class="scale-card card">
+          <div class="sc-top">
+            <span class="badge badge-accent">Quy đổi trên cần đàn</span>
+            <h3>1 Ngăn = ½ Cung · 2 Ngăn = 1 Cung</h3>
+          </div>
+          <p class="sc-text">
+            Trên đàn Guitar mọi thứ cực kỳ trực quan: dịch ngón tay sang phải <strong>1 ngăn phím</strong> là tăng <strong>½ cung (Nửa cung / Half-step)</strong>;
+            dịch sang phải <strong>2 ngăn phím</strong> là tăng <strong>1 cung (Nguyên cung / Whole-step)</strong>.
+          </p>
+          <div class="formula-box">
+            <div>
+              <span class="fb-lbl">Công thức Âm giai Trưởng (Major Scale — Vui, sáng):</span>
+              <code>1  –  1  –  ½  –  1  –  1  –  1  –  ½</code>
+              <span class="fb-ex">Ví dụ C Trưởng: C → D → E → F → G → A → B → C</span>
+            </div>
+            <div>
+              <span class="fb-lbl">Công thức Âm giai Thứ Tự nhiên (Minor Scale — Trầm, buồn):</span>
+              <code>1  –  ½  –  1  –  1  –  ½  –  1  –  1</code>
+              <span class="fb-ex">Ví dụ A Thứ: A → B → C → D → E → F → G → A</span>
+            </div>
+          </div>
+
+          <div class="scale-audio-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              data-play-scale={JSON.stringify([261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88, 523.25])}
+            >
+              ▶ Nghe Âm giai C Trưởng (Vui)
+            </button>
+            <button
+              type="button"
+              class="btn btn-dark btn-sm"
+              data-play-scale={JSON.stringify([220.0, 246.94, 261.63, 293.66, 329.63, 349.23, 392.0, 440.0])}
+            >
+              ▶ Nghe Âm giai A Thứ (Buồn)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHƯƠNG 5: CẤU TẠO HỢP ÂM ==================== -->
+    <section class="theory-section" id="cau-tao-hop-am">
+      <div class="sec-head">
+        <span class="eyebrow">Chương 05</span>
+        <h2>Cấu tạo Hợp âm: Tại sao Trưởng nghe vui, Thứ nghe buồn?</h2>
+        <p class="sec-desc">
+          Một hợp âm cơ bản (Triad) chỉ được ghép từ đúng <strong>3 nốt</strong> lấy từ âm giai (bậc 1 – 3 – 5).
+          Sự khác biệt giữa Hợp âm Trưởng và Hợp âm Thứ nằm ở duy nhất <strong>nốt bậc 3</strong>!
+        </p>
+      </div>
+
+      <div class="triad-formulas">
+        <div class="tf-item card">
+          <span class="badge badge-accent">Hợp âm Trưởng (Major)</span>
+          <code>Công thức: 1 – 3 – 5</code>
+          <p>Khoảng cách từ nốt gốc (1) lên bậc 3 là <strong>2 cung (4 ngăn)</strong>. Âm thanh sáng, vững vàng, tươi vui.</p>
+        </div>
+        <div class="tf-item card">
+          <span class="badge">Hợp âm Thứ (Minor — ký hiệu "m")</span>
+          <code>Công thức: 1 – b3 – 5</code>
+          <p>Hạ nốt bậc 3 xuống <strong>½ cung (lùi 1 ngăn đàn)</strong>. Âm thanh sâu lắng, trầm tư hoặc da diết.</p>
+        </div>
+        <div class="tf-item card">
+          <span class="badge badge-sage">Hợp âm 7 (Dominant 7 — ký hiệu "7")</span>
+          <code>Công thức: 1 – 3 – 5 – b7</code>
+          <p>Thêm nốt bậc 7 giáng tạo cảm giác "chơi vơi, muốn dẫn về nhà" (ví dụ <code>G7 → C</code> hoặc <code>E7 → Am</code>).</p>
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        {chordComparisons.map((item) => (
+          <div class="compare-card card">
+            <h3>{item.pair}</h3>
+            <div class="compare-btns">
+              <button type="button" class="btn btn-secondary btn-sm" data-strum-freqs={JSON.stringify(item.majorFreqs)}>
+                ▶ {item.majorLabel}
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" data-strum-freqs={JSON.stringify(item.minorFreqs)}>
+                ▶ {item.minorLabel}
+              </button>
+            </div>
+            <p>{item.diff}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- ==================== CHƯƠNG 6: TÔNG NHẠC & BẢNG ĐỔI TÔNG CAPO ==================== -->
+    <section class="theory-section" id="tong-capo">
+      <div class="sec-head">
+        <span class="eyebrow">Chương 06</span>
+        <h2>Bộ hợp âm trong Tông (Key) & Bảng tra nhanh Capo</h2>
+        <p class="sec-desc">
+          Trong một bài hát, các hợp âm không xuất hiện ngẫu nhiên mà đi thành "gia đình 6 hợp âm" theo quy tắc bậc:
+          <strong>I (Trưởng) – ii (Thứ) – iii (Thứ) – IV (Trưởng) – V (Trưởng) – vi (Thứ)</strong>.
+        </p>
+      </div>
+
+      <div class="table-card card">
+        <div class="table-scroll">
+          <table class="theory-table">
+            <thead>
+              <tr>
+                <th>Tông chính</th>
+                <th>Tông thứ song song</th>
+                <th>I</th>
+                <th>ii</th>
+                <th>iii</th>
+                <th>IV</th>
+                <th>V</th>
+                <th>vi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {KEY_FAMILIES.map((kf) => (
+                <tr>
+                  <td><strong>{kf.majorKey}</strong></td>
+                  <td class="muted-cell">{kf.relativeMinor}</td>
+                  {kf.chords.map((c) => (
+                    <td><span class="tbl-chord">{c}</span></td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-card card" style="margin-top: 20px;">
+        <div class="table-head-pad">
+          <h3>Bảng quy đổi nhanh khi kẹp Capo (Mỗi ngăn tăng +½ cung)</h3>
+          <p class="fb-sub">Ví dụ: bài gốc ở tông <strong>A trưởng</strong>, bạn kẹp Capo ngăn 2 và đánh bộ hợp âm quen thuộc của <strong>G / Em</strong>!</p>
+        </div>
+        <div class="table-scroll">
+          <table class="theory-table">
+            <thead>
+              <tr>
+                <th>Thế tay bấm</th>
+                <th>Capo ngăn 1</th>
+                <th>Capo ngăn 2</th>
+                <th>Capo ngăn 3</th>
+                <th>Capo ngăn 4</th>
+                <th>Capo ngăn 5</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CAPO_TRANSPOSITION.map((row) => (
+                <tr>
+                  <td><strong>{row.openShape}</strong></td>
+                  <td>{row.capo1}</td>
+                  <td>{row.capo2}</td>
+                  <td>{row.capo3}</td>
+                  <td>{row.capo4}</td>
+                  <td>{row.capo5}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="theory-bottom-cta">
+        <a href={withBase('roadmap/')} class="btn btn-primary">Áp dụng vào Lộ trình 12 bài →</a>
+        <a href={withBase('chords/')} class="btn btn-secondary">Mở Thư viện 16 Hợp âm</a>
+        <a href={withBase('tools/')} class="btn btn-secondary">Mở Metronome & Tuner</a>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script is:inline>
+  // 1. Play single notes (note tiles + fretboard cells)
+  const fbReadout = document.getElementById('fb-readout');
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-play-note]');
+    if (!el) return;
+    const freq = Number(el.getAttribute('data-play-note'));
+    if (!isNaN(freq)) {
+      window.GuitarAudio.playNote(freq, 1.8);
+      el.classList.add('is-ringing');
+      setTimeout(() => el.classList.remove('is-ringing'), 350);
+      if (el.hasAttribute('data-fb-note') && fbReadout) {
+        fbReadout.textContent = `Đang nghe: ${el.getAttribute('title')}`;
+      }
+    }
+  });
+
+  // 2. Fretboard note highlighter
+  const fbFilterBtns = document.querySelectorAll('[data-hl-note]');
+  const fbCells = document.querySelectorAll('[data-fb-note]');
+  fbFilterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-hl-note');
+      fbFilterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      fbCells.forEach((cell) => {
+        const note = cell.getAttribute('data-fb-note');
+        cell.classList.toggle('highlighted', target !== 'none' && note === target);
+        cell.classList.toggle('dimmed', target !== 'none' && note !== target);
+      });
+    });
+  });
+
+  // 3. Duration Audio Demo (plays 1 bar of 4/4 at 80 BPM with chosen subdivisions)
+  let demoTimers = [];
+  function clearDemos() {
+    demoTimers.forEach((id) => clearTimeout(id));
+    demoTimers = [];
+    document.querySelectorAll('.ts-beat-bar.pulse').forEach((b) => b.classList.remove('pulse'));
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-demo-subdiv]');
+    if (!btn) return;
+    clearDemos();
+    const subdivs = Number(btn.getAttribute('data-demo-subdiv'));
+    const barDurationMs = (60 / 80) * 4 * 1000; // 1 bar at 80 BPM = 3000ms
+    const stepMs = barDurationMs / subdivs;
+    const noteDur = Math.max(0.22, (stepMs / 1000) * 0.9);
+    const freq = 329.63; // E4 clear guitar pitch
+
+    for (let i = 0; i < subdivs; i++) {
+      const id = setTimeout(() => {
+        window.GuitarAudio.playNote(i === 0 ? 440.0 : freq, noteDur);
+      }, i * stepMs);
+      demoTimers.push(id);
+    }
+  });
+
+  // 4. Time Signature Beat Demo (plays 2 bars with live beat highlight)
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-play-timesig]');
+    if (!btn) return;
+    clearDemos();
+    const cfg = JSON.parse(btn.getAttribute('data-play-timesig'));
+    const card = btn.closest('[data-ts-card]');
+    const bars = card ? card.querySelectorAll('[data-ts-beat-idx]') : [];
+    const stepMs = (60 / cfg.bpm) * 1000;
+    const totalBeats = cfg.pattern.length * 2; // 2 bars
+
+    for (let i = 0; i < totalBeats; i++) {
+      const idx = i % cfg.pattern.length;
+      const lvl = cfg.pattern[idx];
+      const freq = lvl === 'strong' ? 523.25 : lvl === 'medium' ? 392.0 : 329.63;
+      const id = setTimeout(() => {
+        window.GuitarAudio.playNote(freq, 0.25);
+        bars.forEach((b, bIdx) => b.classList.toggle('pulse', bIdx === idx));
+      }, i * stepMs);
+      demoTimers.push(id);
+    }
+    demoTimers.push(
+      setTimeout(() => {
+        bars.forEach((b) => b.classList.remove('pulse'));
+      }, totalBeats * stepMs + 150)
+    );
+  });
+
+  // 5. Scale Player
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-play-scale]');
+    if (!btn) return;
+    clearDemos();
+    const freqs = JSON.parse(btn.getAttribute('data-play-scale'));
+    freqs.forEach((f, i) => {
+      const id = setTimeout(() => {
+        window.GuitarAudio.playNote(f, 0.75);
+      }, i * 330);
+      demoTimers.push(id);
+    });
+  });
+</script>
+
+<style>
+  .page-hero {
+    padding: 46px 0 32px;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 3.6vw, 2.75rem);
+    margin-top: 10px;
+  }
+
+  .page-desc {
+    color: var(--ink-muted);
+    margin-top: 10px;
+    max-width: 64ch;
+  }
+
+  .chapter-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+  }
+
+  .chapter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    transition: all 0.15s ease;
+  }
+
+  .chapter-pill:hover {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+
+  .cp-num {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--accent);
+  }
+
+  .theory-stack {
+    padding-top: 52px;
+    display: flex;
+    flex-direction: column;
+    gap: 68px;
+  }
+
+  .theory-section {
+    scroll-margin-top: 90px;
+  }
+
+  .sec-head {
+    margin-bottom: 24px;
+  }
+
+  .sec-head h2 {
+    font-size: clamp(1.6rem, 2.8vw, 2.15rem);
+    margin-top: 6px;
+  }
+
+  .sec-desc {
+    color: var(--ink-muted);
+    margin-top: 8px;
+    max-width: 66ch;
+  }
+
+  /* Chapter 1: Notes + Fretboard */
+  .notes-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .note-tile {
+    padding: 16px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+  }
+
+  .note-tile:hover,
+  .note-tile.is-ringing {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-2px);
+  }
+
+  .nt-letter {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .nt-solfege {
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .nt-hz {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--ink-subtle);
+  }
+
+  .rule-banner {
+    background: var(--bg-soft);
+    border: 1px solid var(--border-strong);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius-md);
+    padding: 18px 22px;
+    margin-bottom: 22px;
+    font-size: 0.93rem;
+  }
+
+  .rule-banner p {
+    color: var(--ink-muted);
+    margin-top: 6px;
+  }
+
+  .rule-banner code {
+    font-family: var(--font-mono);
+    background: var(--bg-card);
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .chromatic-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .chrom-chip {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    color: var(--ink);
+  }
+
+  .chrom-chip.sharp {
+    background: var(--bg-dark);
+    color: #F3D5B5;
+    border-color: var(--bg-dark);
+  }
+
+  .fretboard-card {
+    padding: 22px;
+  }
+
+  .fb-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .fb-top h3 {
+    font-size: 1.25rem;
+  }
+
+  .fb-sub {
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+    margin-top: 4px;
+  }
+
+  .fb-filter-notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .fb-note-btn {
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+
+  .fb-note-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+  }
+
+  .fb-scroll {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .fretboard-grid {
+    min-width: 780px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #2C2119;
+  }
+
+  .fb-row {
+    display: grid;
+    grid-template-columns: 62px repeat(13, 1fr);
+    align-items: stretch;
+  }
+
+  .fb-header-row {
+    background: #1E1712;
+    color: rgba(247, 241, 232, 0.72);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  .fb-label-cell {
+    display: grid;
+    place-items: center;
+    padding: 8px 6px;
+    background: #1E1712;
+    color: #E7B183;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .fb-fret-num {
+    display: grid;
+    place-items: center;
+    padding: 7px 4px;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .fb-fret-num.marked {
+    color: #F4A56D;
+    font-weight: 700;
+  }
+
+  .fb-cell {
+    position: relative;
+    border: none;
+    border-left: 2px solid #756150;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: transparent;
+    padding: 8px 2px;
+    display: grid;
+    place-items: center;
+    transition: background 0.12s ease;
+  }
+
+  .fb-cell::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1.5px;
+    background: rgba(235, 212, 185, 0.35);
+    pointer-events: none;
+  }
+
+  .fb-cell.nut {
+    background: #3B2D22;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    border-right: 4px solid #EFE3D1;
+  }
+
+  .fb-cell:hover {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .fb-dot {
+    position: relative;
+    z-index: 1;
+    width: 28px;
+    height: 24px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #FAF6F0;
+    color: #1E1712;
+    transition: transform 0.12s ease, opacity 0.15s ease, background 0.12s ease;
+  }
+
+  .fb-cell.sharp .fb-dot {
+    background: #4A3A2E;
+    color: #D9C8B8;
+  }
+
+  .fb-cell.highlighted .fb-dot {
+    background: var(--accent);
+    color: #FFFFFF;
+    transform: scale(1.14);
+    box-shadow: 0 0 0 3px rgba(194, 98, 39, 0.35);
+  }
+
+  .fb-cell.dimmed .fb-dot {
+    opacity: 0.24;
+  }
+
+  .fb-cell.is-ringing .fb-dot {
+    background: #257250;
+    color: #FFFFFF;
+    transform: scale(1.2);
+  }
+
+  .fb-readout {
+    margin-top: 12px;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+  }
+
+  /* Chapter 2: Durations */
+  .durations-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 16px;
+  }
+
+  .dur-card {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .dur-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .dur-top .badge {
+    margin-left: auto;
+  }
+
+  .dur-svg-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .dur-name {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+
+  .dur-en {
+    font-size: 0.78rem;
+    color: var(--ink-subtle);
+  }
+
+  .dur-count {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .dc-label {
+    font-size: 0.74rem;
+    color: var(--ink-subtle);
+    font-weight: 600;
+  }
+
+  .dur-count code {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--accent-hover);
+  }
+
+  .dur-use {
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+  }
+
+  .dur-foot {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .dur-rest {
+    font-size: 0.78rem;
+    color: var(--ink-subtle);
+  }
+
+  .mini-callouts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 18px;
+  }
+
+  .mini-callout {
+    padding: 18px 20px;
+    font-size: 0.9rem;
+  }
+
+  .mini-callout p {
+    color: var(--ink-muted);
+    margin-top: 6px;
+  }
+
+  /* Chapter 3: Time signatures */
+  .concepts-3-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .concept-box {
+    padding: 20px;
+  }
+
+  .cb-num {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .concept-box h3 {
+    font-size: 1.25rem;
+    margin: 4px 0 8px;
+  }
+
+  .concept-box p {
+    font-size: 0.89rem;
+    color: var(--ink-muted);
+  }
+
+  .timesig-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+
+  .ts-card {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .ts-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .ts-badge-big {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: var(--bg-dark);
+    color: #F4A56D;
+    font-family: var(--font-mono);
+    font-size: 1.35rem;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .ts-card-top h3 {
+    font-size: 1.25rem;
+  }
+
+  .ts-feel {
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+    margin-top: 4px;
+  }
+
+  .ts-beats-visual {
+    display: flex;
+    gap: 8px;
+  }
+
+  .ts-beat-bar {
+    flex: 1;
+    padding: 10px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: transform 0.08s ease, background 0.08s ease;
+  }
+
+  .ts-beat-bar.strong {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+
+  .ts-beat-bar.medium {
+    background: #F4F0E8;
+    border-color: var(--border-strong);
+  }
+
+  .ts-beat-bar.pulse {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+    transform: scale(1.06);
+  }
+
+  .ts-beat-bar.pulse .tsb-lbl {
+    color: #FFFFFF;
+  }
+
+  .tsb-num {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .tsb-lbl {
+    font-size: 0.72rem;
+    color: var(--ink-subtle);
+  }
+
+  .ts-meta {
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+    display: grid;
+    gap: 6px;
+  }
+
+  .ts-actions {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Chapter 4: Scales */
+  .scale-card {
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sc-top h3 {
+    font-size: 1.4rem;
+    margin-top: 8px;
+  }
+
+  .sc-text {
+    color: var(--ink-muted);
+    max-width: 72ch;
+  }
+
+  .formula-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+  }
+
+  .fb-lbl {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .formula-box code {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--accent-border);
+  }
+
+  .fb-ex {
+    display: block;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+    margin-top: 6px;
+    font-family: var(--font-mono);
+  }
+
+  .scale-audio-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Chapter 5: Chords */
+  .triad-formulas {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .tf-item {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .tf-item code {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .tf-item p {
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .compare-card {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .compare-card h3 {
+    font-size: 1.15rem;
+  }
+
+  .compare-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .compare-card p {
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+  }
+
+  /* Chapter 6: Tables */
+  .table-card {
+    overflow: hidden;
+  }
+
+  .table-head-pad {
+    padding: 20px 22px 10px;
+  }
+
+  .table-head-pad h3 {
+    font-size: 1.25rem;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .theory-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    min-width: 620px;
+  }
+
+  .theory-table th,
+  .theory-table td {
+    padding: 13px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .theory-table thead th {
+    background: var(--bg-soft);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+  }
+
+  .theory-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .muted-cell {
+    color: var(--ink-muted);
+  }
+
+  .tbl-chord {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    padding: 3px 9px;
+    border-radius: 6px;
+  }
+
+  .theory-bottom-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  @media (max-width: 900px) {
+    .notes-row {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .concepts-3-grid,
+    .timesig-grid,
+    .triad-formulas,
+    .compare-grid,
+    .formula-box,
+    .mini-callouts-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
